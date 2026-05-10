@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟 - Pomodoro Timer</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --text: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --focus: #e94560;
+    --short-break: #4caf50;
+    --long-break: #2196f3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100vh;
+    user-select: none;
+  }
+
+  .container {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 48px 40px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    max-width: 440px;
+    width: 90%;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin-bottom: 28px;
+    letter-spacing: 0.5px;
+  }
+
+  h1.tomato-title {
+    color: var(--focus);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: all 0.25s;
+  }
+
+  .tab.active {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+  }
+
+  .tab.focus.active { color: var(--focus); }
+  .tab.short.active { color: var(--short-break); }
+  .tab.long.active { color: var(--long-break); }
+
+  .timer-wrapper {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 24px;
+  }
+
+  .timer-ring {
+    transform: rotate(-90deg);
+    width: 280px;
+    height: 280px;
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: rgba(255,255,255,0.06);
+    stroke-width: 10;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s linear, stroke 0.4s;
+  }
+
+  .ring-progress.focus { stroke: var(--focus); }
+  .ring-progress.short { stroke: var(--short-break); }
+  .ring-progress.long { stroke: var(--long-break); }
+
+  .time-display {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .time {
+    font-size: 4.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .status {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .controls {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+
+  .btn {
+    padding: 12px 36px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  .btn-start {
+    background: #fff;
+    color: #1a1a2e;
+    min-width: 120px;
+  }
+
+  .btn-start:hover { background: #e0e0e0; }
+
+  .btn-start.running {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+  }
+
+  .btn-start.running:hover { background: rgba(255,255,255,0.2); }
+
+  .btn-reset {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    min-width: 80px;
+  }
+
+  .btn-reset:hover { background: rgba(255,255,255,0.15); }
+
+  .stats {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .stats span {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .tomato-icon {
+    font-size: 0.9rem;
+    margin-right: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 class="tomato-title">番茄钟</h1>
+
+  <div class="tabs">
+    <button class="tab focus active" data-mode="focus">专注</button>
+    <button class="tab short" data-mode="short">短休息</button>
+    <button class="tab long" data-mode="long">长休息</button>
+  </div>
+
+  <div class="timer-wrapper">
+    <svg class="timer-ring" viewBox="0 0 280 280">
+      <circle class="ring-bg" cx="140" cy="140" r="130"/>
+      <circle class="ring-progress focus" id="ring" cx="140" cy="140" r="130"
+              stroke-dasharray="816.8" stroke-dashoffset="0"/>
+    </svg>
+    <div class="time-display">
+      <div class="time" id="time">25:00</div>
+      <div class="status" id="status">专注</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="btnStart">开始</button>
+    <button class="btn btn-reset" id="btnReset">重置</button>
+  </div>
+
+  <div class="stats">
+    已完成 <span id="count">0</span> 个番茄钟
+  </div>
+</div>
+
+<script>
+  const MODES = {
+    focus:    { label: '专注',   minutes: 25, color: 'focus' },
+    short:    { label: '短休息', minutes: 5,  color: 'short' },
+    long:     { label: '长休息', minutes: 15, color: 'long' },
+  };
+
+  const CIRCUMFERENCE = 2 * Math.PI * 130; // ~816.8
+
+  let mode = 'focus';
+  let totalSeconds = MODES[mode].minutes * 60;
+  let remaining = totalSeconds;
+  let timerId = null;
+  let pomodoroCount = 0;
+
+  const $time = document.getElementById('time');
+  const $status = document.getElementById('status');
+  const $ring = document.getElementById('ring');
+  const $btnStart = document.getElementById('btnStart');
+  const $btnReset = document.getElementById('btnReset');
+  const $count = document.getElementById('count');
+  const $tabs = document.querySelectorAll('.tab');
+
+  function format(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function syncWindowTitle() {
+    document.title = format(remaining) + ' - ' + MODES[mode].label;
+  }
+
+  function updateDisplay() {
+    $time.textContent = format(remaining);
+    const fraction = 1 - remaining / totalSeconds;
+    $ring.style.strokeDashoffset = CIRCUMFERENCE * fraction;
+    syncWindowTitle();
+  }
+
+  function updateRingColor() {
+    $ring.className = 'ring-progress ' + MODES[mode].color;
+  }
+
+  function updateTabs() {
+    $tabs.forEach(t => {
+      t.classList.toggle('active', t.dataset.mode === mode);
+    });
+  }
+
+  function setMode(newMode) {
+    if (timerId) return; // block mode switch while running
+    mode = newMode;
+    totalSeconds = MODES[mode].minutes * 60;
+    remaining = totalSeconds;
+    updateRingColor();
+    updateTabs();
+    updateDisplay();
+    $status.textContent = MODES[mode].label;
+    $btnStart.textContent = '开始';
+    $btnStart.classList.remove('running');
+    syncWindowTitle();
+  }
+
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.5);
+        osc.start(ctx.currentTime + i * 0.18);
+        osc.stop(ctx.currentTime + i * 0.18 + 0.5);
+      });
+    } catch (_) { /* ignore audio errors */ }
+  }
+
+  function notify(title, body) {
+    if (Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '🍅' });
+    }
+  }
+
+  function complete() {
+    clearInterval(timerId);
+    timerId = null;
+    $btnStart.textContent = '开始';
+    $btnStart.classList.remove('running');
+
+    if (mode === 'focus') {
+      pomodoroCount++;
+      $count.textContent = pomodoroCount;
+    }
+
+    playChime();
+    notify(
+      MODES[mode].label + ' 完成！',
+      mode === 'focus' ? '太棒了，休息一下吧~' : '休息结束，继续加油！'
+    );
+
+    remaining = 0;
+    updateDisplay();
+  }
+
+  function tick() {
+    remaining--;
+    updateDisplay();
+    if (remaining <= 0) complete();
+  }
+
+  function toggleTimer() {
+    if (timerId) {
+      // pause
+      clearInterval(timerId);
+      timerId = null;
+      $btnStart.textContent = '继续';
+      $btnStart.classList.remove('running');
+    } else {
+      // start / resume
+      if (remaining <= 0) {
+        remaining = totalSeconds;
+        updateDisplay();
+      }
+      timerId = setInterval(tick, 1000);
+      $btnStart.textContent = '暂停';
+      $btnStart.classList.add('running');
+    }
+  }
+
+  function resetTimer() {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+    remaining = totalSeconds;
+    updateDisplay();
+    $btnStart.textContent = '开始';
+    $btnStart.classList.remove('running');
+  }
+
+  // Event listeners
+  $btnStart.addEventListener('click', toggleTimer);
+  $btnReset.addEventListener('click', resetTimer);
+
+  $tabs.forEach(tab => {
+    tab.addEventListener('click', () => setMode(tab.dataset.mode));
+  });
+
+  // Request notification permission on first interaction
+  document.addEventListener('click', function requestNotify() {
+    if (Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }, { once: true });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleTimer();
+    } else if (e.code === 'KeyR') {
+      resetTimer();
+    } else if (e.code === 'Digit1') {
+      setMode('focus');
+    } else if (e.code === 'Digit2') {
+      setMode('short');
+    } else if (e.code === 'Digit3') {
+      setMode('long');
+    }
+  });
+
+  // Init
+  updateDisplay();
+</script>
+</body>
+</html>
